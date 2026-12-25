@@ -39,7 +39,7 @@
             <div class="col-12">
               <label class="form-label" for="{{ form.pdf_file.id_for_label }}">{{ form.pdf_file.label }}</label>
               {{ form.pdf_file }}
-              <div class="form-text">PDF فقط، اختياري.</div>
+              <div class="form-text">PDF فقط، بحد أقصى {{ max_upload_mb }} ميجا، اختياري.</div>
               {% for error in form.pdf_file.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
             </div>
             <div class="col-12">
