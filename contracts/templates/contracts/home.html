@@ -1,0 +1,184 @@
+{% extends "contracts/base.html" %}
+{% block title %}لوحة العقود — مدير العقود{% endblock %}
+{% block content %}
+
+<div class="page-head d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">لوحة العقود</h1>
+    <p class="text-muted mb-0">كل عقودك في مكان واحد، مع تنبيه قبل انتهاء أي عقد.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'export-excel' %}{% if request.GET.urlencode %}?{{ request.GET.urlencode }}{% endif %}" class="btn btn-outline-success">
+      <i class="bi bi-file-earmark-excel"></i> تصدير Excel
+    </a>
+    <a href="{% url 'contract-create' %}" class="btn btn-primary">
+      <i class="bi bi-plus-lg"></i> عقد جديد
+    </a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-md-4">
+    <div class="stat-card stat-card--success">
+      <div class="stat-icon"><i class="bi bi-shield-check"></i></div>
+      <div>
+        <div class="stat-value">{{ active_count }}</div>
+        <div class="stat-title">عقود نشطة</div>
+        <div class="stat-hint">سارية لأكثر من ٣٠ يوم</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="stat-card stat-card--warning">
+      <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+      <div>
+        <div class="stat-value">{{ expiring_count }}</div>
+        <div class="stat-title">هتخلص خلال ٣٠ يوم</div>
+        <div class="stat-hint">تحتاج متابعة أو تجديد</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="stat-card stat-card--danger">
+      <div class="stat-icon"><i class="bi bi-x-octagon"></i></div>
+      <div>
+        <div class="stat-value">{{ expired_count }}</div>
+        <div class="stat-title">منتهية</div>
+        <div class="stat-hint">من أصل {{ total_count }} عقد</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if critical_contracts %}
+<div class="alert alert-danger critical-alert d-flex gap-3 align-items-start mb-4" role="alert">
+  <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+  <div class="flex-grow-1">
+    <h2 class="h6 fw-bold mb-1">تنبيه: {{ critical_contracts|length }} عقد هيخلص خلال ٧ أيام</h2>
+    <ul class="mb-0 ps-3">
+      {% for contract in critical_contracts %}
+        <li>
+          <a href="{{ contract.get_absolute_url }}" class="fw-semibold">{{ contract.counterparty }}</a>
+          — {{ contract.days_left_label }}
+          (ينتهي {{ contract.end_date|date:"Y-m-d" }})
+        </li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
+<div class="card filter-card mb-4">
+  <div class="card-body">
+    <form method="get" class="row g-3 align-items-end">
+      <div class="col-12 col-lg-4">
+        <label class="form-label" for="q">بحث بالاسم</label>
+        <div class="input-group">
+          <span class="input-group-text"><i class="bi bi-search"></i></span>
+          <input type="search" class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="اسم الطرف الثاني أو ملاحظة">
+        </div>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="status">الحالة</label>
+        <select class="form-select" id="status" name="status">
+          <option value="">الكل</option>
+          <option value="active" {% if filters.status == 'active' %}selected{% endif %}>نشط</option>
+          <option value="expiring" {% if filters.status == 'expiring' %}selected{% endif %}>قارب على الانتهاء</option>
+          <option value="expired" {% if filters.status == 'expired' %}selected{% endif %}>منتهي</option>
+        </select>
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="date_from">ينتهي من</label>
+        <input type="date" class="form-control" id="date_from" name="date_from" value="{{ filters.date_from }}">
+      </div>
+      <div class="col-6 col-lg-2">
+        <label class="form-label" for="date_to">ينتهي إلى</label>
+        <input type="date" class="form-control" id="date_to" name="date_to" value="{{ filters.date_to }}">
+      </div>
+      <div class="col-6 col-lg-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary flex-grow-1"><i class="bi bi-funnel"></i> فلتر</button>
+        {% if has_filters %}
+          <a href="{% url 'home' %}" class="btn btn-outline-secondary" title="مسح الفلاتر"><i class="bi bi-x-lg"></i></a>
+        {% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card table-card">
+  <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+    <span class="fw-semibold">قائمة العقود</span>
+    <span class="badge text-bg-light">{{ contracts|length }} عقد</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th scope="col">الطرف الثاني</th>
+          <th scope="col">النوع</th>
+          <th scope="col">البداية</th>
+          <th scope="col">الانتهاء</th>
+          <th scope="col">المتبقي</th>
+          <th scope="col">الحالة</th>
+          <th scope="col">تجديد</th>
+          <th scope="col" class="text-center">إجراءات</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for contract in contracts %}
+        <tr class="{% if contract.is_critical %}row-critical{% elif contract.is_expiring_soon %}row-soon{% endif %}">
+          <td>
+            <a href="{{ contract.get_absolute_url }}" class="fw-semibold text-decoration-none">{{ contract.counterparty }}</a>
+            {% if contract.pdf_file %}
+              <a href="{{ contract.pdf_file.url }}" target="_blank" rel="noopener" class="ms-1 text-danger" title="ملف PDF">
+                <i class="bi bi-file-earmark-pdf"></i>
+              </a>
+            {% endif %}
+          </td>
+          <td><span class="text-muted">{{ contract.get_contract_type_display }}</span></td>
+          <td class="text-nowrap">{{ contract.start_date|date:"Y-m-d" }}</td>
+          <td class="text-nowrap">{{ contract.end_date|date:"Y-m-d" }}</td>
+          <td class="text-nowrap">
+            {% if contract.is_expired %}
+              <span class="text-danger fw-semibold">{{ contract.days_left_label }}</span>
+            {% else %}
+              <span class="fw-semibold">{{ contract.days_left }} يوم</span>
+            {% endif %}
+          </td>
+          <td><span class="badge rounded-pill text-bg-{{ contract.status_badge }}">{{ contract.status_label }}</span></td>
+          <td>
+            {% if contract.auto_renew %}
+              <span class="badge rounded-pill text-bg-primary-subtle text-primary-emphasis">تلقائي</span>
+            {% else %}
+              <span class="text-muted small">لا</span>
+            {% endif %}
+          </td>
+          <td class="text-center text-nowrap">
+            <a href="{{ contract.get_absolute_url }}" class="btn btn-sm btn-outline-secondary" title="عرض"><i class="bi bi-eye"></i></a>
+            <a href="{% url 'contract-update' contract.pk %}" class="btn btn-sm btn-outline-primary" title="تعديل"><i class="bi bi-pencil"></i></a>
+            <a href="{% url 'contract-delete' contract.pk %}" class="btn btn-sm btn-outline-danger" title="حذف"><i class="bi bi-trash"></i></a>
+          </td>
+        </tr>
+        {% empty %}
+        <tr>
+          <td colspan="8">
+            <div class="empty-state text-center py-5">
+              <i class="bi bi-inbox fs-1 text-muted"></i>
+              <p class="mb-2 mt-2">
+                {% if has_filters %}مفيش نتائج مطابقة للفلاتر الحالية.{% else %}مفيش عقود مسجلة لسه.{% endif %}
+              </p>
+              {% if has_filters %}
+                <a href="{% url 'home' %}" class="btn btn-sm btn-outline-secondary">مسح الفلاتر</a>
+              {% else %}
+                <a href="{% url 'contract-create' %}" class="btn btn-sm btn-primary">أضف أول عقد</a>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "contracts/base.html" %}
+{% block title %}حساب جديد — مدير العقود{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-md-7 col-lg-6">
+    <div class="card form-card">
+      <div class="card-body p-4">
+        <h1 class="h4 fw-bold mb-1">إنشاء حساب جديد</h1>
+        <p class="text-muted mb-4">كل مستخدم بيشوف عقوده هو بس.</p>
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+              {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+            </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary w-100">إنشاء الحساب</button>
+        </form>
+        <p class="text-center text-muted small mt-3 mb-0">
+          عندك حساب؟ <a href="{% url 'login' %}">تسجيل الدخول</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

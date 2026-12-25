@@ -1,0 +1,101 @@
+{% extends "contracts/base.html" %}
+{% block title %}{{ contract.counterparty }} — مدير العقود{% endblock %}
+{% block content %}
+
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb mb-0">
+    <li class="breadcrumb-item"><a href="{% url 'home' %}">لوحة العقود</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ contract.counterparty }}</li>
+  </ol>
+</nav>
+
+{% if contract.is_critical %}
+<div class="alert alert-danger d-flex align-items-center gap-2">
+  <i class="bi bi-exclamation-triangle-fill"></i>
+  <span class="fw-semibold">العقد ده {{ contract.days_left_label }} — راجعه أو جدده قبل ما ينتهي.</span>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <div class="card detail-card">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+          <div>
+            <h1 class="h4 fw-bold mb-1">{{ contract.counterparty }}</h1>
+            <span class="badge rounded-pill text-bg-{{ contract.status_badge }}">{{ contract.status_label }}</span>
+            <span class="badge rounded-pill text-bg-light ms-1">{{ contract.get_contract_type_display }}</span>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{% url 'contract-update' contract.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-pencil"></i> تعديل</a>
+            <a href="{% url 'contract-delete' contract.pk %}" class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> حذف</a>
+          </div>
+        </div>
+
+        <dl class="row detail-grid mb-0">
+          <dt class="col-sm-4">تاريخ البداية</dt>
+          <dd class="col-sm-8">{{ contract.start_date|date:"Y-m-d" }}</dd>
+
+          <dt class="col-sm-4">تاريخ الانتهاء</dt>
+          <dd class="col-sm-8">{{ contract.end_date|date:"Y-m-d" }}</dd>
+
+          <dt class="col-sm-4">المتبقي</dt>
+          <dd class="col-sm-8">
+            <span class="{% if contract.is_expired or contract.is_critical %}text-danger{% endif %} fw-semibold">
+              {{ contract.days_left_label }}
+            </span>
+          </dd>
+
+          <dt class="col-sm-4">تجديد تلقائي</dt>
+          <dd class="col-sm-8">{% if contract.auto_renew %}نعم{% else %}لا{% endif %}</dd>
+
+          <dt class="col-sm-4">ملف العقد</dt>
+          <dd class="col-sm-8">
+            {% if contract.pdf_file %}
+              <a href="{{ contract.pdf_file.url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-file-earmark-pdf"></i> فتح ملف PDF
+              </a>
+            {% else %}
+              <span class="text-muted">مفيش ملف مرفوع</span>
+            {% endif %}
+          </dd>
+
+          <dt class="col-sm-4">ملاحظات</dt>
+          <dd class="col-sm-8">
+            {% if contract.notes %}{{ contract.notes|linebreaksbr }}{% else %}<span class="text-muted">—</span>{% endif %}
+          </dd>
+
+          <dt class="col-sm-4">أضيف في</dt>
+          <dd class="col-sm-8 text-muted">{{ contract.created_at|date:"Y-m-d H:i" }}</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="card timeline-card">
+      <div class="card-body p-4">
+        <h2 class="h6 fw-bold mb-3">حالة العقد</h2>
+        <div class="progress mb-2" role="progressbar" aria-label="نسبة المدة المنقضية" aria-valuenow="{{ contract.days_left }}" aria-valuemin="0" aria-valuemax="100" style="height: 10px;">
+          <div class="progress-bar bg-{{ contract.status_badge }}" style="width: {% if contract.is_expired %}100{% elif contract.days_left > 30 %}25{% else %}75{% endif %}%"></div>
+        </div>
+        <p class="small text-muted mb-4">
+          {% if contract.is_expired %}
+            العقد انتهى خلاص. لو لسه شغال معاهم، ضيف عقد جديد أو عدّل تاريخ الانتهاء.
+          {% elif contract.is_critical %}
+            فاضل {{ contract.days_left }} يوم على الانتهاء. الوقت مناسب للمراجعة والتجديد.
+          {% elif contract.is_expiring_soon %}
+            العقد داخل آخر ٣٠ يوم. ابدأ إجراءات التجديد.
+          {% else %}
+            العقد ساري ومتبقي عليه وقت.
+          {% endif %}
+        </p>
+        <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm w-100">
+          <i class="bi bi-arrow-right"></i> رجوع للقائمة
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
