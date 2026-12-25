@@ -47,7 +47,7 @@ The app answers one question well: **which contract is about to expire, and what
 ## Run it locally
 
 ```bash
-git clone <this-repo-url>
+git clone https://github.com/ibrahem-mashhour/contract-manager.git
 cd contract-manager
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
