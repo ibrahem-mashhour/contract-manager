@@ -52,6 +52,11 @@ cd contract-manager
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+
+# settings never ship a secret: provide one, and turn debug on for local work
+export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
+export DJANGO_DEBUG=1
+
 python manage.py migrate
 python manage.py seed_demo         # demo account + 5 sample contracts
 python manage.py runserver
@@ -84,11 +89,13 @@ port 7860, so it runs unchanged on any container host:
 
 ```bash
 docker build -t contract-manager .
-docker run -p 7860:7860 contract-manager
+docker run -p 7860:7860 -e DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')" contract-manager
 ```
 
 For a host that runs Django directly instead of Docker (this is how the live demo is deployed on
 PythonAnywhere's free tier):
+
+Set `DJANGO_SECRET_KEY` (and `DJANGO_DEBUG=0`) in the host's environment variables first.
 
 - Build command: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_demo`
 - Start command: `gunicorn config.wsgi:application`
@@ -96,6 +103,21 @@ PythonAnywhere's free tier):
 On a host with an ephemeral filesystem (Render's free tier, for example), run the migrations and
 `seed_demo` in the start command instead of the build command, so the demo data comes back after a
 restart.
+
+## Configuration and demo limits
+
+Everything sensitive comes from the environment. Nothing secret lives in the repository.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DJANGO_SECRET_KEY` | none | Required when `DJANGO_DEBUG` is off. The app refuses to start without it. |
+| `DJANGO_DEBUG` | `0` | Debug is off unless you set it to `1`. |
+| `DJANGO_ALLOWED_HOSTS` | `localhost`, `127.0.0.1`, the live demo host, `*.pythonanywhere.com`, `*.onrender.com`, `*.hf.space`, `*.koyeb.app` | Comma-separated host list. |
+| `SIGNUP_INVITE_CODE` | empty | Public sign-up stays **closed** while this is empty. Set it to re-open registration, which then requires the matching invite code. |
+| `MAX_UPLOAD_SIZE_MB` | `2` | Largest contract PDF accepted. Bigger uploads are rejected by the form. |
+
+The live demo runs with sign-up closed (the `demo` account is the way in) and a 2 MB upload cap, so
+nobody can register on the domain or fill the free hosting tier's disk.
 
 ## Project structure
 
