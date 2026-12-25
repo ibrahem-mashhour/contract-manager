@@ -3,6 +3,8 @@
 A small, complete Django web app for tracking contracts and their expiry dates. It is built as a
 portfolio sample: Arabic-first (RTL), responsive, and small enough to read in one sitting.
 
+**Live demo:** https://ibrahemmashhour.pythonanywhere.com — log in with `demo` / `Demo@12345`.
+
 The app answers one question well: **which contract is about to expire, and what do I do about it?**
 
 ## Screenshots
@@ -85,10 +87,15 @@ docker build -t contract-manager .
 docker run -p 7860:7860 contract-manager
 ```
 
-For a host that runs Django directly instead of Docker:
+For a host that runs Django directly instead of Docker (this is how the live demo is deployed on
+PythonAnywhere's free tier):
 
 - Build command: `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed_demo`
 - Start command: `gunicorn config.wsgi:application`
+
+On a host with an ephemeral filesystem (Render's free tier, for example), run the migrations and
+`seed_demo` in the start command instead of the build command, so the demo data comes back after a
+restart.
 
 ## Project structure
 
