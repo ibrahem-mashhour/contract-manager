@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 
@@ -33,8 +34,15 @@ class ContractForm(forms.ModelForm):
 
     def clean_pdf_file(self):
         pdf = self.cleaned_data.get("pdf_file")
-        if pdf and hasattr(pdf, "name") and not pdf.name.lower().endswith(".pdf"):
+        if not pdf or not hasattr(pdf, "name"):
+            return pdf
+        if not pdf.name.lower().endswith(".pdf"):
             raise forms.ValidationError("الملف المرفوع يجب أن يكون بصيغة PDF.")
+        max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
+        if pdf.size > max_bytes:
+            raise forms.ValidationError(
+                f"حجم الملف أكبر من الحد المسموح ({settings.MAX_UPLOAD_SIZE_MB} ميجا)."
+            )
         return pdf
 
     def clean(self):
@@ -52,10 +60,25 @@ class SignUpForm(UserCreationForm):
         required=False,
         widget=forms.EmailInput(attrs={"class": "form-control"}),
     )
+    invite_code = forms.CharField(
+        label="كود الدعوة",
+        required=True,
+        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}),
+        help_text="التسجيل محتاج كود دعوة.",
+    )
+
+    field_order = ["username", "email", "invite_code", "password1", "password2"]
 
     class Meta:
         model = User
         fields = ("username", "email")
+
+    def clean_invite_code(self):
+        code = (self.cleaned_data.get("invite_code") or "").strip()
+        expected = getattr(settings, "SIGNUP_INVITE_CODE", "")
+        if not expected or code != expected:
+            raise forms.ValidationError("كود الدعوة غير صحيح.")
+        return code
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
