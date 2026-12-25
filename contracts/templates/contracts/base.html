@@ -48,7 +48,9 @@
       {% else %}
       <div class="ms-auto d-flex gap-2">
         <a class="btn btn-outline-light btn-sm" href="{% url 'login' %}">تسجيل الدخول</a>
-        <a class="btn btn-light btn-sm" href="{% url 'signup' %}">حساب جديد</a>
+        {% if signup_open %}
+          <a class="btn btn-light btn-sm" href="{% url 'signup' %}">حساب جديد</a>
+        {% endif %}
       </div>
       {% endif %}
     </div>
