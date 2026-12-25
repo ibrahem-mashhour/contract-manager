@@ -25,9 +25,11 @@
         <div class="alert alert-light border mt-4 mb-0 small">
           <strong>حساب تجريبي:</strong> اسم المستخدم <code>demo</code> — كلمة المرور <code>Demo@12345</code>
         </div>
+        {% if signup_open %}
         <p class="text-center text-muted small mt-3 mb-0">
           مفيش حساب؟ <a href="{% url 'signup' %}">أنشئ حساب جديد</a>
         </p>
+        {% endif %}
       </div>
     </div>
   </div>
