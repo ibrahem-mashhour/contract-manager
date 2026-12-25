@@ -125,3 +125,74 @@ class ContractViewTests(TestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertTrue(Contract.objects.filter(counterparty="عقد جديد", owner=self.user).exists())
+
+
+class SignUpGateTests(TestCase):
+    def test_signup_closed_by_default(self):
+        response = self.client.get(reverse("signup"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login/", response.url)
+
+    def test_signup_requires_correct_invite_code(self):
+        from django.test import override_settings
+
+        with override_settings(SIGNUP_INVITE_CODE="let-me-in"):
+            response = self.client.get(reverse("signup"))
+            self.assertEqual(response.status_code, 200)
+
+            response = self.client.post(
+                reverse("signup"),
+                {
+                    "username": "newuser",
+                    "email": "",
+                    "invite_code": "wrong",
+                    "password1": "Str0ngPass!23",
+                    "password2": "Str0ngPass!23",
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertFalse(User.objects.filter(username="newuser").exists())
+
+            response = self.client.post(
+                reverse("signup"),
+                {
+                    "username": "newuser",
+                    "email": "",
+                    "invite_code": "let-me-in",
+                    "password1": "Str0ngPass!23",
+                    "password2": "Str0ngPass!23",
+                },
+            )
+            self.assertEqual(response.status_code, 302)
+            self.assertTrue(User.objects.filter(username="newuser").exists())
+
+
+class UploadLimitTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("uploader", password="pass12345")
+
+    def _form(self, content):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        from .forms import ContractForm
+
+        today = timezone.localdate()
+        data = {
+            "counterparty": "عقد بملف",
+            "contract_type": Contract.ContractType.SERVICE,
+            "start_date": today.isoformat(),
+            "end_date": (today + timedelta(days=30)).isoformat(),
+        }
+        files = {"pdf_file": SimpleUploadedFile("contract.pdf", content, content_type="application/pdf")}
+        return ContractForm(data=data, files=files)
+
+    def test_small_pdf_is_accepted(self):
+        self.assertTrue(self._form(b"%PDF-1.4 small file").is_valid())
+
+    def test_large_pdf_is_rejected(self):
+        from django.conf import settings
+
+        too_big = b"0" * (settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024 + 1024)
+        form = self._form(too_big)
+        self.assertFalse(form.is_valid())
+        self.assertIn("pdf_file", form.errors)
