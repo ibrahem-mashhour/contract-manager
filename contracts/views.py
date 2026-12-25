@@ -1,10 +1,12 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db.models import Case, IntegerField, Q, Value, When
 from django.http import HttpResponse
+from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
@@ -131,9 +133,17 @@ class ContractDeleteView(OwnerRequiredMixin, DeleteView):
 
 
 class SignUpView(CreateView):
+    """Invite-only registration; closed entirely when no invite code is set."""
+
     form_class = SignUpForm
     template_name = "contracts/signup.html"
     success_url = reverse_lazy("home")
+
+    def dispatch(self, request, *args, **kwargs):
+        if not getattr(settings, "SIGNUP_INVITE_CODE", ""):
+            messages.info(request, "التسجيل مقفول على النسخة التجريبية. استخدم حساب demo.")
+            return redirect("login")
+        return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
         response = super().form_valid(form)
